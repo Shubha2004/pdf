@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image to PDF Converter - Premium Edition</title>
+
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- jsPDF for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <!-- Tailwind Config for Custom Theme -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            400: '#2dd4bf',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            900: '#134e4a',
+                        },
+                        ui: {
+                            dark: '#0f172a',
+                            card: 'rgba(30, 41, 59, 0.65)',
+                            border: 'rgba(255, 255, 255, 0.1)',
+                        }
+                    },
+                    animation: {
+                        'gradient-x': 'gradient-x 15s ease infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        'gradient-x': {
+                            '0%, 100%': {
+                                'background-size': '200% 200%',
+                                'background-position': 'left center'
+                            },
+                            '50%': {
+                                'background-size': '200% 200%',
+                                'background-position': 'right center'
+                            },
+                        },
+                        'float': {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0f172a;
+            /* Dynamic animated gradient background */
+            background-image:
+                radial-gradient(at 0% 0%, hsla(253, 16%, 7%, 1) 0, transparent 50%),
+                radial-gradient(at 50% 0%, hsla(225, 39%, 30%, 0.3) 0, transparent 50%),
+                radial-gradient(at 100% 0%, hsla(339, 49%, 30%, 0.3) 0, transparent 50%);
+            background-attachment: fixed;
+            min-height: 100vh;
+            color: #f8fafc;
+        }
+
+        .glass-panel {
+            background: var(--tw-colors-ui-card);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--tw-colors-ui-border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .drop-zone {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .drop-zone-active {
+            border-color: #2dd4bf !important;
+            background: rgba(45, 212, 191, 0.05) !important;
+            transform: scale(1.02);
+            box-shadow: 0 0 30px rgba(45, 212, 191, 0.2);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+    </style>
+</head>
+
+<body class="antialiased overflow-x-hidden selection:bg-brand-500 selection:text-white pb-12">
+
+    <!-- Ambient background glows -->
+    <div
+        class="fixed top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-brand-600/20 blur-[120px] pointer-events-none">
+    </div>
+    <div
+        class="fixed bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-indigo-600/20 blur-[120px] pointer-events-none">
+    </div>
+
+    <div class="max-w-6xl mx-auto px-6 pt-16 relative z-10">
+        <!-- Header -->
+        <header class="text-center mb-12 animate-float">
+            <div
+                class="inline-flex items-center justify-center p-3 sm:p-4 bg-brand-500/10 rounded-2xl mb-6 border border-brand-500/20 backdrop-blur-md">
+                <svg class="w-8 h-8 sm:w-10 sm:h-10 text-brand-400" fill="none" stroke="currentColor"
+                    viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                </svg>
+            </div>
+            <h1 class="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight mb-4">
+                Images to <span
+                    class="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 to-indigo-400 animate-gradient-x">PDF</span>
+            </h1>
+            <p class="text-slate-400 text-lg sm:text-xl max-w-2xl mx-auto font-light">
+                Securely convert your images into a high-quality A4 document.
+                <br class="hidden sm:block">Everything happens 100% locally in your browser.
+            </p>
+        </header>
+
+        <!-- PPTX Workaround Tip -->
+        <div
+            class="glass-panel rounded-2xl p-5 mb-8 flex items-start space-x-4 border-brand-500/30 bg-brand-500/5 transition-transform hover:-translate-y-1 duration-300">
+            <div class="bg-brand-500/20 p-3 rounded-xl text-brand-400 shrink-0">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            </div>
+            <div>
+                <h4 class="text-white font-semibold text-lg mb-1">Converting a PowerPoint (PPT/PPTX)?</h4>
+                <p class="text-slate-400 text-sm leading-relaxed">
+                    This tool operates 100% offline in your browser to guarantee your privacy. To convert a
+                    presentation: open it in PowerPoint, click <span
+                        class="text-slate-300 font-medium bg-slate-800 px-2 py-0.5 rounded">File &gt; Save As</span>,
+                    select <span class="text-slate-300 font-medium bg-slate-800 px-2 py-0.5 rounded">JPEG</span> or
+                    <span class="text-slate-300 font-medium bg-slate-800 px-2 py-0.5 rounded">PNG</span> to export your
+                    slides as images, and drag them into the drop zone below!
+                </p>
+            </div>
+        </div>
+
+        <!-- Main Upload Area -->
+        <main class="glass-panel rounded-3xl p-6 sm:p-10 mb-10 overflow-hidden relative">
+
+            <div id="drop-zone"
+                class="drop-zone border-2 border-dashed border-slate-600 rounded-2xl p-12 text-center cursor-pointer hover:border-brand-400 hover:bg-white/5 flex flex-col items-center justify-center min-h-[300px] relative overflow-hidden group">
+
+                <!-- Background pattern -->
+                <div class="absolute inset-0 opacity-[0.03] group-hover:opacity-[0.05] transition-opacity"
+                    style="background-image: radial-gradient(#fff 1px, transparent 1px); background-size: 20px 20px;">
+                </div>
+
+                <div class="relative z-10 flex flex-col items-center">
+                    <div
+                        class="bg-slate-800/50 p-5 rounded-full mb-6 group-hover:scale-110 group-hover:bg-brand-500/20 transition-all duration-300">
+                        <svg class="w-12 h-12 text-slate-400 group-hover:text-brand-400 transition-colors" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z">
+                            </path>
+                        </svg>
+                    </div>
+                    <h3 class="text-2xl font-semibold text-white mb-2">Drag & Drop your images</h3>
+                    <p class="text-slate-400 mb-8">Supports JPG, PNG, WEBP</p>
+
+                    <input type="file" id="file-input" class="hidden" multiple
+                        accept="image/jpeg, image/png, image/webp">
+
+                    <button
+                        class="bg-white/10 hover:bg-white/20 text-white border border-white/10 backdrop-blur-md px-8 py-3 rounded-full font-medium tracking-wide transition-all hover:shadow-[0_0_20px_rgba(255,255,255,0.1)] focus:ring-2 focus:ring-brand-400 focus:outline-none">
+                        Browse Files
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- Preview Section -->
+        <section id="preview-section" class="hidden opacity-0 transition-opacity duration-500 ease-in-out">
+            <div class="flex flex-col sm:flex-row justify-between items-center mb-8 gap-4">
+                <div class="flex items-center space-x-3">
+                    <h2 class="text-2xl font-bold text-white">Selected Images</h2>
+                    <span id="image-count"
+                        class="bg-brand-500/20 text-brand-300 py-1 px-3 rounded-full text-sm font-bold border border-brand-500/30">0</span>
+                </div>
+
+                <div
+                    class="flex items-center space-x-3 w-full sm:w-auto flex-wrap sm:flex-nowrap justify-end mt-4 sm:mt-0">
+                    <div class="relative group">
+                        <select id="compression-select"
+                            class="appearance-none bg-slate-800/80 border border-slate-700 text-slate-300 text-sm rounded-xl focus:ring-2 focus:ring-brand-500 focus:border-brand-500 block px-4 py-3 pr-8 outline-none hover:bg-slate-700/80 transition-colors shadow-lg cursor-pointer">
+                            <option value="1">High Quality (Large)</option>
+                            <option value="0.75" selected>Medium (Recommended)</option>
+                            <option value="0.5">Low Quality (Smallest)</option>
+                        </select>
+                        <div
+                            class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400 group-hover:text-white">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <button id="clear-btn"
+                        class="px-5 py-3 rounded-xl font-medium text-slate-300 hover:text-white bg-slate-800/50 hover:bg-slate-700/80 border border-slate-700 transition-all focus:outline-none shadow-lg">
+                        Clear All
+                    </button>
+                    <button id="download-btn"
+                        class="px-6 py-3 rounded-xl font-semibold text-slate-900 bg-gradient-to-r from-brand-400 to-brand-500 hover:from-brand-300 hover:to-brand-400 transition-all shadow-[0_0_20px_rgba(45,212,191,0.3)] hover:shadow-[0_0_25px_rgba(45,212,191,0.5)] hover:-translate-y-0.5 flex items-center justify-center space-x-2">
+                        <span>Generate PDF</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                            </path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div id="image-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                <!-- Image previews injected here -->
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay"
+        class="fixed inset-0 bg-slate-900/80 backdrop-blur-md z-50 flex flex-col items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="relative w-24 h-24 mb-6">
+            <!-- Spinner -->
+            <svg class="animate-spin w-full h-full text-brand-500" xmlns="http://www.w3.org/2000/svg" fill="none"
+                viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                <path class="opacity-75" fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+                </path>
+            </svg>
+            <div class="absolute inset-0 flex items-center justify-center">
+                <span class="text-brand-400 font-bold" id="progress-text">0%</span>
+            </div>
+        </div>
+        <h3 class="text-2xl font-bold text-white mb-2 tracking-wide">Crafting your PDF</h3>
+        <p class="text-slate-400 font-light">Processing images locally...</p>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const dropZone = document.getElementById('drop-zone');
+            const fileInput = document.getElementById('file-input');
+            const browseBtn = dropZone.querySelector('button');
+            const previewSection = document.getElementById('preview-section');
+            const imageGrid = document.getElementById('image-grid');
+            const imageCount = document.getElementById('image-count');
+            const clearBtn = document.getElementById('clear-btn');
+            const downloadBtn = document.getElementById('download-btn');
+            const loadingOverlay = document.getElementById('loading-overlay');
+            const progressText = document.getElementById('progress-text');
+            const compressionSelect = document.getElementById('compression-select');
+
+            let uploadedFiles = [];
+
+            // --- Drag & Drop Handlers ---
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, preventDefaults, false);
+                document.body.addEventListener(eventName, preventDefaults, false);
+            });
+
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropZone.addEventListener(eventName, () => {
+                    dropZone.classList.add('drop-zone-active');
+                }, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, () => {
+                    dropZone.classList.remove('drop-zone-active');
+                }, false);
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                handleFiles(e.dataTransfer.files);
+            }, false);
+
+            dropZone.addEventListener('click', (e) => {
+                // Prevent duplicate clicks if they clicked the button exactly
+                if (e.target !== browseBtn) {
+                    fileInput.click();
+                }
+            });
+
+            browseBtn.addEventListener('click', () => {
+                fileInput.click();
+            });
+
+            fileInput.addEventListener('change', (e) => {
+                handleFiles(e.target.files);
+                fileInput.value = ''; // reset
+            });
+
+            // --- File Processing ---
+            function handleFiles(files) {
+                const imageFiles = Array.from(files).filter(file => file.type.startsWith('image/'));
+                if (imageFiles.length === 0) return;
+
+                const newFilesPromises = imageFiles.map(file => {
+                    return new Promise((resolve) => {
+                        const reader = new FileReader();
+                        reader.onload = (e) => {
+                            resolve({
+                                file: file,
+                                src: e.target.result,
+                                name: file.name
+                            });
+                        };
+                        reader.readAsDataURL(file);
+                    });
+                });
+
+                Promise.all(newFilesPromises).then(results => {
+                    uploadedFiles = [...uploadedFiles, ...results];
+                    updateUI();
+                });
+            }
+
+            // --- UI Updates ---
+            function updateUI() {
+                if (uploadedFiles.length > 0) {
+                    previewSection.classList.remove('hidden');
+                    // Small delay to allow display to switch from hidden before transitioning opacity
+                    setTimeout(() => {
+                        previewSection.classList.remove('opacity-0');
+                    }, 50);
+                } else {
+                    previewSection.classList.add('opacity-0');
+                    setTimeout(() => {
+                        previewSection.classList.add('hidden');
+                    }, 500); // match transition duration
+                }
+
+                imageCount.textContent = uploadedFiles.length;
+                imageGrid.innerHTML = '';
+
+                uploadedFiles.forEach((item, index) => {
+                    // Create preview card
+                    const card = document.createElement('div');
+                    card.className = 'glass-panel rounded-2xl p-2 relative group flex flex-col aspect-[3/4] hover:-translate-y-1 transition-transform duration-300';
+
+                    // Image container
+                    const imgContainer = document.createElement('div');
+                    imgContainer.className = 'flex-1 bg-slate-900/50 rounded-xl overflow-hidden relative flex items-center justify-center';
+
+                    const img = document.createElement('img');
+                    img.src = item.src;
+                    img.className = 'max-w-full max-h-full object-contain transition-transform duration-500 group-hover:scale-110';
+
+                    // Order badge
+                    const badge = document.createElement('span');
+                    badge.className = 'absolute top-2 left-2 bg-slate-900/80 text-white text-xs font-bold px-2.5 py-1 rounded-lg backdrop-blur-md border border-white/10 z-10';
+                    badge.textContent = index + 1;
+
+                    // Delete button
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.className = 'absolute top-2 right-2 bg-red-500/90 text-white rounded-xl p-2 opacity-0 group-hover:opacity-100 transition-all duration-300 hover:bg-red-500 hover:scale-110 shadow-lg z-10 backdrop-blur-md';
+                    deleteBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>';
+                    deleteBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        // Remove item and add a small scale-down animation before rendering
+                        card.style.transform = 'scale(0.9)';
+                        card.style.opacity = '0';
+                        setTimeout(() => {
+                            uploadedFiles.splice(index, 1);
+                            updateUI();
+                        }, 200);
+                    };
+
+                    imgContainer.appendChild(img);
+                    imgContainer.appendChild(badge);
+                    imgContainer.appendChild(deleteBtn);
+                    card.appendChild(imgContainer);
+                    imageGrid.appendChild(card);
+                });
+            }
+
+            clearBtn.addEventListener('click', () => {
+                if (confirm('Are you sure you want to remove all images?')) {
+                    uploadedFiles = [];
+                    updateUI();
+                }
+            });
+
+            // --- PDF Generation Logic ---
+            downloadBtn.addEventListener('click', async () => {
+                if (uploadedFiles.length === 0) return;
+
+                // Show loader
+                loadingOverlay.classList.remove('pointer-events-none', 'opacity-0');
+                progressText.textContent = '0%';
+
+                try {
+                    // Small delay to let the UI rendering catch up
+                    await new Promise(r => setTimeout(r, 100));
+
+                    const { jsPDF } = window.jspdf;
+                    const doc = new jsPDF({
+                        orientation: 'portrait',
+                        unit: 'mm',
+                        format: 'a4',
+                        compress: true
+                    });
+
+                    // Variables for A4 size and margins
+                    const pageWidth = 210;   // A4 width in mm
+                    const pageHeight = 297;  // A4 height in mm
+                    const marginX = 15;      // 15mm horizontal margin
+                    const marginY = 15;      // 15mm vertical margin
+
+                    const maxContentWidth = pageWidth - (marginX * 2);
+                    const maxContentHeight = pageHeight - (marginY * 2);
+
+                    for (let i = 0; i < uploadedFiles.length; i++) {
+                        // Update progress
+                        const percent = Math.round((i / uploadedFiles.length) * 100);
+                        progressText.textContent = `${percent}%`;
+
+                        if (i > 0) doc.addPage();
+                        const fileData = uploadedFiles[i];
+
+                        // Async load the image to read its natural width/height
+                        const img = await new Promise((resolve) => {
+                            const image = new Image();
+                            image.onload = () => resolve(image);
+                            image.src = fileData.src;
+                        });
+
+                        // ----------------------------------------------------------------- //
+                        // IMAGE RESIZING MATH FOR A4 PAGE
+                        // ----------------------------------------------------------------- //
+
+                        // 1. Calculate how much we need to scale the image width to fit the max allowed width
+                        const scaleX = maxContentWidth / img.width;
+
+                        // 2. Calculate how much we need to scale the image height to fit the max allowed height
+                        const scaleY = maxContentHeight / img.height;
+
+                        // 3. To preserve the image's "Aspect Ratio" (so it doesn't stretch/squash),
+                        //    we must scale both width and height by the EXACT SAME amount.
+                        //    We choose the smaller of the two scales (Math.min). 
+                        //    Why? If we chose the larger scale, the other dimension would overflow the page boundaries.
+                        const scale = Math.min(scaleX, scaleY);
+
+                        // 4. Calculate the final printed width and height in millimeters
+                        const finalWidth = img.width * scale;
+                        const finalHeight = img.height * scale;
+
+                        // 5. Calculate X and Y offsets to perfectly center the image on the A4 page
+                        //    Offset = (Total Available Space - Used Space) / 2 + Margin
+                        const xOffset = marginX + ((maxContentWidth - finalWidth) / 2);
+                        const yOffset = marginY + ((maxContentHeight - finalHeight) / 2);
+
+                        // ----------------------------------------------------------------- //
+
+                        // COMPRESSION & FORMAT SETUP
+                        let finalSrc = fileData.src;
+                        let formatToUse = 'JPEG';
+                        const qualityVal = parseFloat(compressionSelect.value);
+
+                        // If user selects Medium or Low, we draw to a canvas to compress the raw image data
+                        if (qualityVal < 1) {
+                            const canvas = document.createElement('canvas');
+                            const ctx = canvas.getContext('2d');
+
+                            // Scale down very large images to save memory (2000px for Medium, 1200px for Low)
+                            const maxDim = qualityVal === 0.75 ? 2000 : 1200;
+                            let cWidth = img.width;
+                            let cHeight = img.height;
+
+                            if (cWidth > maxDim || cHeight > maxDim) {
+                                const ratio = Math.min(maxDim / cWidth, maxDim / cHeight);
+                                cWidth = cWidth * ratio;
+                                cHeight = cHeight * ratio;
+                            }
+
+                            canvas.width = cWidth;
+                            canvas.height = cHeight;
+
+                            // Fill with white background in case image is transparent PNG
+                            ctx.fillStyle = '#ffffff';
+                            ctx.fillRect(0, 0, cWidth, cHeight);
+                            ctx.drawImage(img, 0, 0, cWidth, cHeight);
+
+                            finalSrc = canvas.toDataURL('image/jpeg', qualityVal);
+                            formatToUse = 'JPEG';
+                        } else {
+                            // High Quality: Try to keep original format
+                            const formatMatch = fileData.src.match(/data:image\/([a-zA-Z]*);base64,/);
+                            const mimeType = (formatMatch && formatMatch[1] ? formatMatch[1].toUpperCase() : 'JPEG');
+                            formatToUse = ['JPEG', 'PNG', 'WEBP'].includes(mimeType) ? mimeType : 'JPEG';
+                        }
+
+                        doc.addImage(
+                            finalSrc,
+                            formatToUse,
+                            xOffset,
+                            yOffset,
+                            finalWidth,
+                            finalHeight,
+                            undefined, // alias
+                            'FAST'     // native jsPDF compression
+                        );
+                    }
+
+                    progressText.textContent = '100%';
+
+                    // Final small delay for UX so user sees "100%"
+                    await new Promise(r => setTimeout(r, 400));
+
+                    doc.save('Converted_Images.pdf');
+
+                } catch (error) {
+                    console.error('PDF Generation Error:', error);
+                    alert('An error occurred while generating the PDF. Please check the console.');
+                } finally {
+                    loadingOverlay.classList.add('opacity-0', 'pointer-events-none');
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>

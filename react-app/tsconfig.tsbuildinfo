@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/types.ts","./src/vite-env.d.ts","./src/components/conversionoverlay.tsx","./src/components/dropzone.tsx","./src/components/footer.tsx","./src/components/header.tsx","./src/components/imagegrid.tsx","./src/components/settingspanel.tsx","./src/utils/pdfgenerator.tsx"],"errors":true,"version":"5.9.3"}
